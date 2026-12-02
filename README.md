@@ -10,6 +10,7 @@ Aplicaciones web para la asignatura de Lógica (2.º del grado en Matemáticas y
 | `coincidencia-sustitucion.html` | Teoremas de coincidencia y sustitución (II.4.1 y II.4.2) |
 | `correccion.html` | Práctica del teorema de corrección (III.3) |
 | `completud.html` | Práctica de completud: consistencia máxima, ejemplificación, Henkin y Gödel (III.2 y III.4.1–4.3) |
+| `lindenbaum-henkin.html` | Práctica de los lemas de Lindenbaum y de Henkin: la construcción paso a paso y el modelo de términos (III.4.4–4.6) |
 
 Cada página es un único archivo HTML, sin servidor ni dependencias externas. Las tipografías están en `fuentes/`. Para usarlas sin conexión, basta con descargar el repositorio y abrir `index.html`.
 
