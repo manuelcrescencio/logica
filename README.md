@@ -11,6 +11,8 @@ Aplicaciones web para la asignatura de Lógica (2.º del grado en Matemáticas y
 | `correccion.html` | Práctica del teorema de corrección (III.3) |
 | `completud.html` | Práctica de completud: consistencia máxima, ejemplificación, Henkin y Gödel (III.2 y III.4.1–4.3) |
 | `lindenbaum-henkin.html` | Práctica de los lemas de Lindenbaum y de Henkin: la construcción paso a paso y el modelo de términos (III.4.4–4.6) |
+| `henkin-compacidad.html` | Práctica del teorema de Henkin, la compacidad y Löwenheim-Skolem: constantes nuevas, consecuencias y cualquier cardinalidad (III.4.7–III.6) |
+| `lowenheim-compacidad.html` | Práctica de Löwenheim-Skolem y compacidad: equivalencia elemental, el ascendente, axiomatizabilidad y modelos no estándar (VI.2, V.1 y V.3) |
 
 Cada página es un único archivo HTML, sin servidor ni dependencias externas. Las tipografías están en `fuentes/`. Para usarlas sin conexión, basta con descargar el repositorio y abrir `index.html`.
 
