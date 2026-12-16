@@ -288,7 +288,7 @@ ol.lbsteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column
 <section id="b7">
   <div class="sec-head">
     <h2>7. ¿Verdadero o falso? <span class="time">unos 8 min</span></h2>
-    <p>Seis afirmaciones que se oyen a menudo sobre Gödel. Supón que PA es consistente.</p>
+    <p>Seis afirmaciones sobre Gödel; unas son verdaderas y otras falsas. Supón que PA es consistente.</p>
   </div>
   <div id="quiz7" class="stack"></div>
 </section>
@@ -341,6 +341,21 @@ const el=(tag,cls,html)=>{const e=document.createElement(tag); if(cls) e.classNa
 const S=(x,t)=>'S<span class="ss"><span>'+t+'</span><span>'+x+'</span></span>';
 const m=s=>'<span class="m">'+s+'</span>';
 
+/* ---------- Orden aleatorio de las opciones (16 dic.) ----------
+   En cada carga, las opciones de cada pregunta y de cada desplegable salen en otro orden,
+   y las filas de las tablas de emparejar también. Se quedan al final las opciones del tipo
+   «Ninguna», «Las dos» o «Depende», y en su orden las escalas fijas (Sí/No, Verdadera/Falsa, números). */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function optOrder(texts,fixed){
+  const plain=texts.map(t=>String(t).replace(/<[^>]+>/g,'').trim());
+  const idx=plain.map((_,j)=>j);
+  if(fixed||plain.length<3) return idx;
+  if(plain.every(t=>/^(Sí|No|Verdadera|Falsa)\.?$/.test(t)||/^Depende/.test(t))) return idx;
+  if(plain.every(t=>/^(\d|Infinit)/.test(t))) return idx;
+  const pin=t=>/^(Ninguna|Ninguno|Las dos|Ambas|Todas|Depende|Solo si)/i.test(t);
+  return shuffle(idx.filter(j=>!pin(plain[j]))).concat(idx.filter(j=>pin(plain[j])));
+}
+const noShuffle=id=>typeof NO_SHUFFLE!=='undefined'&&NO_SHUFFLE.has(id);
 function buildQuiz(host,list,prefix,opts={}){
   list.forEach((it,i)=>{
     TOTAL++;
@@ -350,7 +365,7 @@ function buildQuiz(host,list,prefix,opts={}){
     if(it.given) c.append(el('div','given m',it.given));
     c.append(el('p',null,it.q));
     const box=el('div','opts'+((it.o?it.row:opts.row)?' row3':'')); const fb=el('div','fb');
-    (it.o||opts.o).forEach((o,j)=>{
+    const _o=(it.o||opts.o); optOrder(_o,!it.o||it.fix).forEach(j=>{ const o=_o[j];
       const b=el('button',null,o); b.id=id+'o'+j;
       b.addEventListener('click',()=>{
         box.querySelectorAll('button').forEach(x=>x.classList.remove('right','wrong'));
@@ -363,13 +378,13 @@ function buildQuiz(host,list,prefix,opts={}){
   });
 }
 function buildSteps(hosts,options,stateId,btnId,fbId,cardId,okMsg,hint){
-  const all=[];
+  const ORD=optOrder(options); const all=[];
   hosts.forEach(([host,list,prefix])=>list.forEach((s,i)=>{
     TOTAL++;
     const li=el('li'); li.append(el('div',null,s.t));
     const sel=el('select'); sel.id=prefix+i; sel.setAttribute('aria-label','Justificación del paso');
     sel.append(new Option('Elige…',''));
-    options.forEach((o,j)=>sel.append(new Option(o,j)));
+    ORD.forEach(j=>sel.append(new Option(options[j],j)));
     li.append(sel); $(host).append(li); all.push({...s,sel,li,id:prefix+i});
   }));
   $(btnId).addEventListener('click',()=>{
@@ -383,12 +398,13 @@ function buildSteps(hosts,options,stateId,btnId,fbId,cardId,okMsg,hint){
   });
 }
 function buildMatch(tableId,rows,options,stateId,btnId,fbId,cardId,okMsg,prefix,onDone){
-  const tb=$(tableId); const sels=[];
+  const tb=$(tableId); const sels=[]; const fixM=noShuffle(tableId);
+  const ORD=fixM?options.map((_,j)=>j):optOrder(options); if(!fixM) rows=shuffle(rows.slice());
   rows.forEach((r,i)=>{
     TOTAL++;
     const tr=el('tr'); tr.append(el('td',null,r.t));
     const td=el('td'); const sel=el('select'); sel.id=prefix+i; sel.setAttribute('aria-label','Empareja');
-    sel.append(new Option('Elige…','')); options.forEach((o,j)=>sel.append(new Option(o,j)));
+    sel.append(new Option('Elige…','')); ORD.forEach(j=>sel.append(new Option(options[j],j)));
     td.append(sel); tr.append(td); tb.append(tr); sels.push({sel,tr,a:r.a,id:prefix+i});
   });
   $(btnId).addEventListener('click',()=>{
@@ -418,12 +434,12 @@ buildMatch('c-table',[
 /* ---------- Bloque 2 ---------- */
 const HYP=['No está efectivamente axiomatizada','No contiene suficiente aritmética','Es inconsistente','Ninguna: contradice el primer teorema'];
 buildQuiz($('quiz2'),[
+ {q:'PA + '+m('{0 = 1}')+' demuestra toda oración, así que es negativamente completa.',o:HYP,a:2,
+  why:'Una teoría inconsistente demuestra todo, y la completitud negativa se vuelve trivial. Por eso el teorema pide consistencia.'},
  {q:m('TEO(𝒩)')+' es consistente y negativamente completa.',o:HYP,a:0,
   why:'No hay ningún procedimiento que decida si una oración es un axioma de '+m('TEO(𝒩)')+', es decir, si es verdadera en 𝒩. El primer teorema dice precisamente que ninguna teoría efectivamente axiomatizada tiene como teoremas exactamente las verdades aritméticas.'},
  {q:'La aritmética de Presburger (lenguaje '+m('{0, S, +}')+', sin multiplicación, con inducción) es consistente y negativamente completa; incluso es decidible.',o:HYP,a:1,
-  why:'Sin la multiplicación no contiene Q ni puede capturar las relaciones recursivas primitivas, como '+m('Prf')+'. La construcción de Gödel no arranca.'},
- {q:'PA + '+m('{0 = 1}')+' demuestra toda oración, así que es negativamente completa.',o:HYP,a:2,
-  why:'Una teoría inconsistente demuestra todo, y la completitud negativa se vuelve trivial. Por eso el teorema pide consistencia.'}
+  why:'Sin la multiplicación no contiene Q ni puede capturar las relaciones recursivas primitivas, como '+m('Prf')+'. La construcción de Gödel no arranca.'}
 ],'q2');
 
 /* ---------- Bloque 3: números de Gödel ---------- */
@@ -469,7 +485,7 @@ buildQuiz($('quiz3'),[
     const tr=el('tr'); tr.append(el('td',null,r.t));
     const td=el('td'); const sel=el('select'); sel.id='dg'+i; sel.setAttribute('aria-label','Diagonalización');
     sel.append(new Option('Elige…',''));
-    [0,1,2].map(k=>(k+i)%3).forEach(k=>sel.append(new Option(r.o[k],k)));
+    shuffle([0,1,2]).forEach(k=>sel.append(new Option(r.o[k],k)));
     td.append(sel); tr.append(td); tb.append(tr); sels.push({sel,tr,id:'dg'+i});
   });
   $('d-check').addEventListener('click',()=>{
@@ -529,14 +545,14 @@ const VF=['Verdadera','Falsa'];
 buildQuiz($('quiz7'),[
  {q:'«En 1931 Gödel demostró que la lógica de primer orden es incompleta.»',o:VF,row:true,a:1,
   why:'Falsa. La lógica de primer orden es completa (Gödel, 1929). Lo de 1931 trata de teorías que contienen la aritmética.'},
- {q:'«Toda teoría consistente es negativamente incompleta.»',o:VF,row:true,a:1,
-  why:'Falsa. La teoría de los órdenes densos sin extremos es consistente y completa. El primer teorema solo se aplica a teorías con suficiente aritmética.'},
- {q:'«'+m('G<sub>PA</sub>')+' es verdadera en todos los modelos de PA.»',o:VF,row:true,a:1,
-  why:'Falsa. PA + '+m('¬G<sub>PA</sub>')+' es consistente y tiene modelos (no estándar), donde '+m('G<sub>PA</sub>')+' es falsa. Es verdadera en 𝒩.'},
+ {q:'«Hay teorías consistentes y negativamente completas.»',o:VF,row:true,a:0,
+  why:'Verdadera. La teoría de los órdenes densos sin extremos, por ejemplo. El primer teorema solo se aplica a teorías efectivamente axiomatizadas con suficiente aritmética.'},
+ {q:'«'+m('G<sub>PA</sub>')+' es verdadera en 𝒩, pero falsa en algún modelo de PA.»',o:VF,row:true,a:0,
+  why:'Verdadera. PA + '+m('¬G<sub>PA</sub>')+' es consistente y tiene modelos (no estándar), donde '+m('G<sub>PA</sub>')+' es falsa.'},
  {q:'«'+m('G<sub>PA</sub>')+' no se puede demostrar en ninguna teoría.»',o:VF,row:true,a:1,
   why:'Falsa. Se demuestra, por ejemplo, en PA + '+m('Con<sub>PA</sub>')+', o en ZF. Es indemostrable <b>en PA</b>.'},
- {q:'«'+m('TEO(𝒩)')+' es decidible.»',o:VF,row:true,a:1,
-  why:'Falsa. Si lo fuera, sería una teoría efectivamente axiomatizada (sus propios axiomas), consistente, con suficiente aritmética y completa, contra el primer teorema.'},
+ {q:'«Si '+m('TEO(𝒩)')+' fuera decidible, contradiría el primer teorema.»',o:VF,row:true,a:0,
+  why:'Verdadera. Sería una teoría efectivamente axiomatizada (sus propios axiomas), consistente, con suficiente aritmética y negativamente completa. Por eso '+m('TEO(𝒩)')+' no es decidible.'},
  {q:'«El segundo teorema demuestra que PA es inconsistente.»',o:VF,row:true,a:1,
   why:'Falsa. Dice que, si PA es consistente, no puede demostrarlo ella misma. Nadie duda seriamente de que PA sea consistente: 𝒩 es un modelo.'}
 ],'q7',{label:i=>'Afirmación '+(i+1)});

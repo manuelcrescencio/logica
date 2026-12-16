@@ -424,6 +424,21 @@ const m=s=>'<span class="m">'+s+'</span>';
 $('sx-tau').innerHTML=S('x','τ')+'φ';
 
 /* Preguntas de opción única (bloques 1, 5, 6, 9) y de tres botones (bloques 3 y 8) */
+/* ---------- Orden aleatorio de las opciones (16 dic.) ----------
+   En cada carga, las opciones de cada pregunta y de cada desplegable salen en otro orden,
+   y las filas de las tablas de emparejar también. Se quedan al final las opciones del tipo
+   «Ninguna», «Las dos» o «Depende», y en su orden las escalas fijas (Sí/No, Verdadera/Falsa, números). */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function optOrder(texts,fixed){
+  const plain=texts.map(t=>String(t).replace(/<[^>]+>/g,'').trim());
+  const idx=plain.map((_,j)=>j);
+  if(fixed||plain.length<3) return idx;
+  if(plain.every(t=>/^(Sí|No|Verdadera|Falsa)\.?$/.test(t)||/^Depende/.test(t))) return idx;
+  if(plain.every(t=>/^(\d|Infinit)/.test(t))) return idx;
+  const pin=t=>/^(Ninguna|Ninguno|Las dos|Ambas|Todas|Depende|Solo si)/i.test(t);
+  return shuffle(idx.filter(j=>!pin(plain[j]))).concat(idx.filter(j=>pin(plain[j])));
+}
+const noShuffle=id=>typeof NO_SHUFFLE!=='undefined'&&NO_SHUFFLE.has(id);
 function buildQuiz(host,list,prefix,opts={}){
   list.forEach((it,i)=>{
     TOTAL++;
@@ -433,7 +448,7 @@ function buildQuiz(host,list,prefix,opts={}){
     if(it.given) c.append(el('div','given m',it.given));
     c.append(el('p',null,it.q));
     const box=el('div','opts'+(opts.row?' row3':'')); const fb=el('div','fb');
-    (it.o||opts.o).forEach((o,j)=>{
+    const _o=(it.o||opts.o); optOrder(_o,!it.o||it.fix).forEach(j=>{ const o=_o[j];
       const b=el('button',null,o); b.id=id+'o'+j;
       b.addEventListener('click',()=>{
         box.querySelectorAll('button').forEach(x=>x.classList.remove('right','wrong'));
@@ -447,13 +462,13 @@ function buildQuiz(host,list,prefix,opts={}){
 }
 /* Listas de pasos con justificación (bloques 4 y 7) */
 function buildSteps(hosts,options,stateId,btnId,fbId,cardId,okMsg,hint){
-  const all=[];
+  const ORD=optOrder(options); const all=[];
   hosts.forEach(([host,list,prefix])=>list.forEach((s,i)=>{
     TOTAL++;
     const li=el('li'); li.append(el('div',null,s.t));
     const sel=el('select'); sel.id=prefix+i; sel.setAttribute('aria-label','Justificación del paso');
     sel.append(new Option('Elige…',''));
-    options.forEach((o,j)=>sel.append(new Option(o,j)));
+    ORD.forEach(j=>sel.append(new Option(options[j],j)));
     li.append(sel); $(host).append(li); all.push({...s,sel,li,id:prefix+i});
   }));
   $(btnId).addEventListener('click',()=>{
@@ -468,12 +483,13 @@ function buildSteps(hosts,options,stateId,btnId,fbId,cardId,okMsg,hint){
 }
 /* Tablas de emparejar (bloques 6 y 8) */
 function buildMatch(tableId,rows,options,stateId,btnId,fbId,cardId,okMsg,prefix){
-  const tb=$(tableId); const sels=[];
+  const tb=$(tableId); const sels=[]; const fixM=noShuffle(tableId);
+  const ORD=fixM?options.map((_,j)=>j):optOrder(options); if(!fixM) rows=shuffle(rows.slice());
   rows.forEach((r,i)=>{
     TOTAL++;
     const tr=el('tr'); tr.append(el('td',null,r.t));
     const td=el('td'); const sel=el('select'); sel.id=prefix+i; sel.setAttribute('aria-label','Empareja');
-    sel.append(new Option('Elige…','')); options.forEach((o,j)=>sel.append(new Option(o,j)));
+    sel.append(new Option('Elige…','')); ORD.forEach(j=>sel.append(new Option(options[j],j)));
     td.append(sel); tr.append(td); tb.append(tr); sels.push({sel,tr,a:r.a,id:prefix+i});
   });
   $(btnId).addEventListener('click',()=>{
@@ -503,7 +519,7 @@ buildQuiz($('quiz1'),[
   why:'Δ ∪ {¬φ} deduce ψ y ¬ψ; con una lista finita Γ de Δ, '+m('Γ ¬φ ψ')+' y '+m('Γ ¬φ ¬ψ')+', y por (NC), '+m('Γ φ')+'. Es la reducción al absurdo sintáctica, la que se usa en la sesión 6 para pasar de Henkin a Gödel.'},
  {q:'¿Es consistente '+m('∅')+'? ¿Y '+m('FOR(L)')+'?',
   o:[m('∅')+' sí, porque es satisfacible; '+m('FOR(L)')+' no.',m('∅')+' no, porque sin premisas no se deduce nada.','Los dos son consistentes.'],a:0,
-  why:'Cualquier interpretación es modelo de ∅, así que es consistente por el test de consistencia: el cálculo no deduce todo. FOR(L) contiene φ y ¬φ. Ojo con la segunda opción: sin premisas sí se deducen cosas, los teoremas lógicos.'},
+  why:'Cualquier interpretación es modelo de ∅, así que es consistente por el test de consistencia: el cálculo no deduce todo. FOR(L) contiene φ y ¬φ. Ojo con «sin premisas no se deduce nada»: sin premisas sí se deducen cosas, los teoremas lógicos.'},
  {q:'Al terminar la sesión 5, ¿qué sabemos ya sobre consistencia y satisfacibilidad?',
   o:['Satisfacible ⇒ consistente.','Consistente ⇒ satisfacible.','Las dos implicaciones.'],a:0,
   why:'Es el test de consistencia (III.3.2), consecuencia de la corrección. La otra dirección es el teorema de Henkin, y es lo que falta demostrar.'}
